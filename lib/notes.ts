@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { del, put } from "@vercel/blob";
+import { del, get, put } from "@vercel/blob";
 import { CLASS_ID } from "./seed";
 import type { Note, NoteFileKind, Store } from "./types";
 
@@ -125,7 +125,7 @@ export interface SavedFile {
 export async function saveNoteFile(buf: Buffer, kind: NoteFileKind): Promise<SavedFile> {
   const storageKey = randomUUID();
   if (blobConfigured()) {
-    const blob = await put(`notes/${fileNameFor(storageKey, kind)}`, buf, { access: "public", contentType: undefined });
+    const blob = await put(`notes/${fileNameFor(storageKey, kind)}`, buf, { access: "private", contentType: undefined });
     return { storageKey, blobUrl: blob.url };
   }
   const dir = uploadDir();
@@ -148,9 +148,12 @@ export async function deleteNoteFile(note: Pick<Note, "storageKey" | "fileKind" 
 
 export async function readNoteFile(note: Pick<Note, "storageKey" | "fileKind" | "blobUrl">): Promise<Buffer> {
   if (note.blobUrl) {
-    const res = await fetch(note.blobUrl);
-    if (!res.ok) throw new Error("file missing");
-    return Buffer.from(await res.arrayBuffer());
+    const result = await get(note.blobUrl, { access: "private" });
+    if (!result?.stream) throw new Error("file missing");
+    const chunks: Uint8Array[] = [];
+    const reader = result.stream.getReader();
+    for (let r = await reader.read(); !r.done; r = await reader.read()) chunks.push(r.value);
+    return Buffer.concat(chunks);
   }
   return fs.readFileSync(notePath(note));
 }
