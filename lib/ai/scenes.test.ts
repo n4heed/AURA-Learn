@@ -46,8 +46,10 @@ describe("deterministic themes", () => {
     expect(sceneFor(q, "space")).toBe(sceneFor(q, "space"));
   });
 
-  it("leave concept (MCQ) questions in their original wording", () => {
+  it("give concept (MCQ) questions a contextual opening, but never touch the question itself", () => {
     const m = QUESTIONS.find((x) => x.type === "mcq")!;
-    expect(sceneFor(m, "space")).toBeNull();
+    const themed = sceneFor(m, "space");
+    expect(themed).toMatch(/^During a space-mission briefing,/);
+    expect(themed).toContain(m.stem);
   });
 });

@@ -82,10 +82,14 @@ export function describeWindow(current: Level, windowAttempts: Attempt[]): Level
 /**
  * Choose the next question.
  *  1. An unseen question at the student's level (not shown earlier this session).
- *  2. If that level is exhausted, an unseen question at the nearest level. This avoids recycling an
- *     MCQ while the session still has fresh questions to show.
- *  3. Only after the session has exhausted the topic bank, the least recently seen question is reused
- *     (never the one just shown).
+ *  2. If that level has no unseen question but still has another question besides the one just
+ *     shown, repeat the least recently seen one at the SAME level — difficulty stays stable rather
+ *     than drifting while there's still unexplored material to show later.
+ *  3. Only when the current level truly has nothing else to offer (every other question at that
+ *     level IS the one just shown, or there is none), fall back to an unseen question at the
+ *     nearest other level.
+ *  4. Only after the whole topic bank is exhausted, the least recently seen question anywhere is
+ *     reused (never the one just shown).
  * Within a pool, questions the student has never attempted come first, then the least recently attempted.
  */
 export function pickQuestion(opts: {
@@ -104,13 +108,17 @@ export function pickQuestion(opts: {
 
   const just = exclude[exclude.length - 1];
   const shownThisSession = new Set(exclude);
-  const levels = ([1, 2, 3, 4] as Level[]).sort((a, b) => Math.abs(a - level) - Math.abs(b - level) || a - b);
 
-  // Prefer new material across the whole topic before repeating any card. In particular, an MCQ that
-  // has already appeared in this session cannot come back while another unseen question is available.
+  const atLevel = questions.filter((q) => q.level === level);
+  const freshAtLevel = atLevel.filter((q) => !shownThisSession.has(q.id));
+  if (freshAtLevel.length) return order(freshAtLevel)[0];
+
+  const otherAtLevel = atLevel.filter((q) => q.id !== just);
+  if (otherAtLevel.length) return order(otherAtLevel)[0];
+
+  const levels = ([1, 2, 3, 4] as Level[]).filter((l) => l !== level).sort((a, b) => Math.abs(a - level) - Math.abs(b - level) || a - b);
   for (const l of levels) {
-    const atLevel = questions.filter((q) => q.level === l);
-    const fresh = atLevel.filter((q) => !shownThisSession.has(q.id));
+    const fresh = questions.filter((q) => q.level === l && !shownThisSession.has(q.id));
     if (fresh.length) return order(fresh)[0];
   }
 

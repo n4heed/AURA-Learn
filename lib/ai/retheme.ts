@@ -134,10 +134,11 @@ export async function rethemeQuestion(input: RethemeInput, deps: RethemeDeps): P
   if (mode !== "off") {
     const themed = sceneFor(question, interest);
     if (themed) {
-      const v = validateRetheme(src, { stem: themed });
+      // Built-in themes only rewrite the stem; MCQ options pass through untouched.
+      const v = validateRetheme(src, { stem: themed, options: src.options });
       if (v.passed) {
         pipeline.push({ step: "template", outcome: "used", detail: "Built-in theme, checked by the same guardrails" });
-        return done({ stem: themed, source: "template", themed: true, cached: false, fallbackReason: aiReason, validation: withConstruction(v, src) });
+        return done({ stem: themed, options: src.options, source: "template", themed: true, cached: false, fallbackReason: aiReason, validation: withConstruction(v, src) });
       }
       pipeline.push({ step: "template", outcome: "rejected", detail: "The built-in theme failed a check", failedChecks: v.failed.map((c) => c.id) });
     } else {
