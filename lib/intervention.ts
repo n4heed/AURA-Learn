@@ -205,8 +205,10 @@ export function requestHelp(store: Store, studentId: string, topicId: string, no
  *   start   -> "started"   (the facilitator is actively helping)
  *   resolve -> "resolved"  (closed by a human, not by AURA)
  */
-export type FacilitatorAction = "review" | "start" | "resolve";
-const FACILITATOR_ACTION_STATUS: Record<FacilitatorAction, InterventionStatus> = { review: "viewed", start: "started", resolve: "resolved" };
+export type FacilitatorAction = "review" | "assign" | "start" | "resolve";
+// "assign" is the UI's label for the same transition as "start" (viewed -> started) — kept as a
+// separate action string because the "Assign refresher" button sends it, not "start".
+const FACILITATOR_ACTION_STATUS: Record<FacilitatorAction, InterventionStatus> = { review: "viewed", assign: "started", start: "started", resolve: "resolved" };
 
 export type FacilitatorActionResult =
   | { ok: true; intervention: Intervention }

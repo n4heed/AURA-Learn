@@ -8,3 +8,4 @@ data/store.json
 data/*.tmp
 data/uploads/
 *.tsbuildinfo
+.DS_Store
