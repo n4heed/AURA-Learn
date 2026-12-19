@@ -36,6 +36,30 @@ async function loadRoute() {
   return import("@/app/api/demo/reset/route");
 }
 
+describe("POST /api/demo/reset and uploaded notes", () => {
+  it("removes uploaded note files along with the notes themselves", async () => {
+    const uploads = fs.mkdtempSync(path.join(os.tmpdir(), "aura-reset-uploads-"));
+    process.env.AURA_UPLOADS_DIR = uploads;
+    try {
+      session.user = AARAV;
+      const db = await import("@/lib/db");
+      const notes = await import("@/lib/notes");
+      const saved = await notes.saveNoteFile(Buffer.from("hello"), "txt");
+      await db.mutate((s) => notes.createNote(s, { title: "t", fileName: "t.txt", storageKey: saved.storageKey, fileKind: "txt", mimeType: "text/plain", size: 5, uploadedBy: "u-rao" }, new Date()));
+      const file = notes.notePath({ storageKey: saved.storageKey, fileKind: "txt" });
+      expect(fs.existsSync(file)).toBe(true);
+
+      const { POST } = await loadRoute();
+      expect((await POST()).status).toBe(200);
+      expect((await db.getStore()).notes).toHaveLength(0);
+      expect(fs.existsSync(file)).toBe(false);
+    } finally {
+      delete process.env.AURA_UPLOADS_DIR;
+      fs.rmSync(uploads, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("POST /api/demo/reset", () => {
   it("rejects an unauthenticated request", async () => {
     const { POST } = await loadRoute();

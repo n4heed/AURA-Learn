@@ -10,7 +10,7 @@ export default async function StudentShellLayout({ children }: { children: React
   // New students choose their interests before anything else, so the whole product is personalised from the start.
   if (!(await getStudentProfile(user.id))?.onboarded) redirect("/student/onboarding");
   return (
-    <AppShell role="student" user={{ name: user.name, subtitle: `Grade ${user.grade} · Student` }}>
+    <AppShell role="student" user={{ name: user.name, subtitle: `Grade ${user.grade} · Student`, demo: !!user.demo }}>
       {children}
     </AppShell>
   );

@@ -14,7 +14,7 @@ import { UserMenu } from "./UserMenu";
 
 interface AppShellProps {
   role: Role;
-  user: { name: string; subtitle: string };
+  user: { name: string; subtitle: string; demo: boolean };
   children: ReactNode;
 }
 
@@ -40,7 +40,7 @@ export function AppShell({ role, user, children }: AppShellProps) {
             </div>
             <div className="flex items-center gap-1">
               <ThemeToggle />
-              <UserMenu name={user.name} subtitle={user.subtitle} />
+              <UserMenu name={user.name} subtitle={user.subtitle} canReset={user.demo} />
             </div>
           </header>
 

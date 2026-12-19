@@ -9,9 +9,11 @@ import { cn } from "@/lib/utils";
 interface UserMenuProps {
   name: string;
   subtitle: string;
+  /** Only demo accounts may reset; the server refuses everyone else. */
+  canReset: boolean;
 }
 
-export function UserMenu({ name, subtitle }: UserMenuProps) {
+export function UserMenu({ name, subtitle, canReset }: UserMenuProps) {
   const router = useRouter();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -46,13 +48,17 @@ export function UserMenu({ name, subtitle }: UserMenuProps) {
     setBusy("reset");
     try {
       const res = await fetch("/api/demo/reset", { method: "POST" });
-      if (!res.ok) throw new Error();
-      toast.success("Demo reset", "Everything is back to the starting story.");
-      setOpen(false);
-      router.refresh();
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) {
+        toast.error("Couldn't reset the demo", json?.error ?? "Please try again.");
+        setBusy(null);
+        return;
+      }
+      // A full reload, not router.refresh(): client-held state (notes lists, an open practice
+      // session, explore results) would otherwise keep showing pre-reset data.
+      window.location.reload();
     } catch {
       toast.error("Couldn't reset the demo", "Please try again.");
-    } finally {
       setBusy(null);
     }
   }
@@ -88,15 +94,17 @@ export function UserMenu({ name, subtitle }: UserMenuProps) {
             </div>
           </div>
           <div className="my-1 h-px bg-line" />
-          <button
-            role="menuitem"
-            onClick={resetDemo}
-            disabled={busy !== null}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-muted transition hover:bg-subtle hover:text-ink disabled:opacity-50"
-          >
-            <RotateCcw className={cn("size-4", busy === "reset" && "animate-spin")} aria-hidden />
-            Reset demo data
-          </button>
+          {canReset && (
+            <button
+              role="menuitem"
+              onClick={resetDemo}
+              disabled={busy !== null}
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-muted transition hover:bg-subtle hover:text-ink disabled:opacity-50"
+            >
+              <RotateCcw className={cn("size-4", busy === "reset" && "animate-spin")} aria-hidden />
+              Reset demo data
+            </button>
+          )}
           <button
             role="menuitem"
             onClick={logout}
