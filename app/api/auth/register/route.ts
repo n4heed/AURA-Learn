@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     const { identity, session } = await signUpWithSupabase({ name, email, password, role });
     // Persist the chosen role before email confirmation. On a later sign-in, only this stored
     // role is trusted; mutable Supabase user metadata can never promote someone to facilitator.
-    const user = ensureAuthenticatedAccount({ id: identity.id, name: identity.name, email: identity.email, role });
+    const user = await ensureAuthenticatedAccount({ id: identity.id, name: identity.name, email: identity.email, role });
     // When Confirm email is enabled, Supabase deliberately returns no session until the user verifies.
     if (!session) return ok({ needsEmailConfirmation: true, email: identity.email });
 

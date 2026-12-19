@@ -18,8 +18,8 @@ export async function POST(request: Request) {
     // A new direct Supabase signup is safe to use as a student. Facilitator access is granted
     // only through AURA's registration route, which records the chosen role (and optional invite
     // code check) before confirmation. Mutable user metadata can therefore never elevate a role.
-    const role = getUserById(identity.id)?.role ?? "student";
-    const user = ensureAuthenticatedAccount({ id: identity.id, name: identity.name, email: identity.email, role });
+    const role = (await getUserById(identity.id))?.role ?? "student";
+    const user = await ensureAuthenticatedAccount({ id: identity.id, name: identity.name, email: identity.email, role });
     const token = await signSession({ uid: user.id, role: user.role, source: "supabase", name: user.name, email: user.email });
     const response = ok({ user: { id: user.id, name: user.name, role: user.role }, redirectTo: homeFor(user.role) });
     response.cookies.set(SESSION_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: SESSION_MAX_AGE });
