@@ -8,15 +8,19 @@ import type { Note, NoteFileKind, Store } from "./types";
 /**
  * Facilitator-published learning materials ("Notes").
  *
- * The file itself lives in Vercel Blob when BLOB_READ_WRITE_TOKEN is set (Vercel's serverless
+ * The file itself lives in Vercel Blob when a Blob store is connected (Vercel's serverless
  * functions have no writable, shared filesystem to keep local files on), or on local disk
  * outside `public/` otherwise. Either way, a blob's URL is a long unguessable token, but it is
  * still never sent to the client directly: every read goes through /api/notes/[id]/file, which
  * checks the caller is signed in and allowed to see that specific note before fetching the file.
+ *
+ * A connected store sets either BLOB_READ_WRITE_TOKEN (a static token) or BLOB_STORE_ID (the
+ * @vercel/blob SDK then authenticates itself via the runtime's OIDC token) — this project's store
+ * was provisioned with the latter, so both must be checked.
  */
 
 function blobConfigured() {
-  return !!process.env.BLOB_READ_WRITE_TOKEN;
+  return !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
 }
 
 export const MAX_NOTE_SIZE = 10 * 1024 * 1024;
