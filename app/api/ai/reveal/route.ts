@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   const user = await getStudentUser();
   if (!user) return fail("Not signed in as a student", 401);
   const id = new URL(request.url).searchParams.get("questionId");
-  const q = getStore().questions.find((x) => x.id === id);
+  const q = (await getStore()).questions.find((x) => x.id === id);
   if (!q) return fail("Unknown question", 404);
   return ok({ answer: q.type === "numeric" ? `${q.answer}${q.unit ? " " + q.unit : ""}` : q.answer });
 }

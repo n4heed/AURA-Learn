@@ -26,7 +26,7 @@ export async function POST(request: Request) {
 
   let ctx;
   try {
-    ctx = mutate((store) => {
+    ctx = await mutate((store) => {
       // Read "hints already given" BEFORE bumping, so the strategy layer's hintLevel (= hints given
       // so far + 1) is level 1 on the very first request. The bump then prepares the counter for
       // whichever hint comes NEXT, so it never runs the same level twice or skips one.

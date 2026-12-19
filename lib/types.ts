@@ -219,6 +219,31 @@ export interface ThemeCacheEntry {
   checks: ThemeCheck[];
 }
 
+export type NoteFileKind = "pdf" | "docx" | "pptx" | "txt" | "png" | "jpg" | "webp";
+
+/** A study material a facilitator shares with their class, through the Notes feature. */
+export interface Note {
+  id: string;
+  title: string;
+  description?: string;
+  /** Original filename, for display only. Never used to locate the file on disk. */
+  fileName: string;
+  /** Random internal id. Locally, the file lives at data/uploads/notes/{storageKey}.{fileKind}. */
+  storageKey: string;
+  /** Set only when the file lives in Vercel Blob. Server-only — never sent to the client. */
+  blobUrl?: string;
+  fileKind: NoteFileKind;
+  mimeType: string;
+  /** Bytes. */
+  size: number;
+  uploadedBy: string;
+  subjectId?: string;
+  topicId?: string;
+  /** Which cohort can see this note. Matched against StudentProfile.classId. */
+  classId: string;
+  createdAt: string;
+}
+
 export interface Store {
   version: number;
   users: User[];
@@ -234,4 +259,5 @@ export interface Store {
   events: AdaptiveEvent[];
   serves: QuestionServe[];
   themeCache: ThemeCacheEntry[];
+  notes: Note[];
 }

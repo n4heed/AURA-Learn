@@ -20,14 +20,14 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ studentId: string }> }) {
   const { studentId } = await params;
-  const user = getStore().users.find((u) => u.id === studentId);
+  const user = (await getStore()).users.find((u) => u.id === studentId);
   return { title: user?.name ?? "Student" };
 }
 
 export default async function StudentDetailPage({ params }: { params: Promise<{ studentId: string }> }) {
   await requireUser("facilitator");
   const { studentId } = await params;
-  const store = getStore();
+  const store = await getStore();
   const user = store.users.find((u) => u.id === studentId && u.role === "student");
   if (!user) notFound();
 

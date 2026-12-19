@@ -62,8 +62,8 @@ async function loadRoutes() {
  * app/api/adaptive-loop.e2e.test.ts, so here we unlock Ohm's Law directly to isolate what THIS
  * test is about: re-theming + grading + the adaptive engine, not the prerequisite gate.
  */
-function unlockOhmsLaw(db: Awaited<ReturnType<typeof loadRoutes>>["db"]) {
-  db.mutate((s) => {
+async function unlockOhmsLaw(db: Awaited<ReturnType<typeof loadRoutes>>["db"]) {
+  await db.mutate((s) => {
     const row = s.mastery.find((m) => m.studentId === "u-aarav" && m.topicId === "resistance");
     if (row) row.score = 90;
   });
@@ -114,7 +114,7 @@ async function submit(attemptsRoute: Awaited<ReturnType<typeof loadRoutes>>["att
 describe("AI re-theming end to end: interest -> retheme -> validated question -> attempt -> adaptive engine", () => {
   it("no AI configured: falls back to the built-in Space theme, and the attempt still updates mastery normally", async () => {
     const { rethemeRoute, attemptsRoute, db } = await loadRoutes();
-    unlockOhmsLaw(db);
+    await unlockOhmsLaw(db);
 
     const { json: r } = await retheme(rethemeRoute, "space");
     expect(r.ok).toBe(true);
@@ -132,7 +132,7 @@ describe("AI re-theming end to end: interest -> retheme -> validated question ->
     expect(attempt.data.correct).toBe(true); // graded against the ORIGINAL answer, not the themed text
     expect(attempt.data.mastery.after).toBeGreaterThanOrEqual(attempt.data.mastery.before);
 
-    const stored = db.getStore().attempts.at(-1)!;
+    const stored = (await db.getStore()).attempts.at(-1)!;
     expect(stored.correct).toBe(true);
     expect(stored.theme).toEqual({ interest: "space", source: "template" });
   });
@@ -150,7 +150,7 @@ describe("AI re-theming end to end: interest -> retheme -> validated question ->
 
     { // Space
       const { rethemeRoute, attemptsRoute, db } = await loadRoutes();
-      unlockOhmsLaw(db);
+      await unlockOhmsLaw(db);
       stubOpenRouterFetch({ content: spaceReply });
       const { json: r } = await retheme(rethemeRoute, "space");
       expect(r.data.source).toBe("ai");
@@ -167,7 +167,7 @@ describe("AI re-theming end to end: interest -> retheme -> validated question ->
 
     { // Sports
       const { rethemeRoute, attemptsRoute, db } = await loadRoutes();
-      unlockOhmsLaw(db);
+      await unlockOhmsLaw(db);
       stubOpenRouterFetch({ content: sportsReply });
       const { json: r } = await retheme(rethemeRoute, "sports");
       expect(r.data.source).toBe("ai");
@@ -182,7 +182,7 @@ describe("AI re-theming end to end: interest -> retheme -> validated question ->
     process.env.OPENROUTER_API_KEY = "sk-test-not-a-real-key";
     const badReply = JSON.stringify({ stem: "Imagine a spacecraft instrument operating at 13 V with 6 Ω of resistance. Calculate the current." });
     const { rethemeRoute, attemptsRoute, db } = await loadRoutes();
-    unlockOhmsLaw(db);
+    await unlockOhmsLaw(db);
     stubOpenRouterFetch({ content: badReply });
 
     const { json: r } = await retheme(rethemeRoute, "space");
@@ -200,7 +200,7 @@ describe("AI re-theming end to end: interest -> retheme -> validated question ->
     process.env.OPENROUTER_API_KEY = "sk-test-not-a-real-key";
 
     const { rethemeRoute: r1, attemptsRoute: a1, db: db1 } = await loadRoutes();
-    unlockOhmsLaw(db1);
+    await unlockOhmsLaw(db1);
     stubOpenRouterFetch({ httpStatus: 500 });
     const down = await retheme(r1, "space");
     expect(down.json.ok).toBe(true);
@@ -213,7 +213,7 @@ describe("AI re-theming end to end: interest -> retheme -> validated question ->
     vi.resetModules();
 
     const { rethemeRoute: r2, attemptsRoute: a2, db: db2 } = await loadRoutes();
-    unlockOhmsLaw(db2);
+    await unlockOhmsLaw(db2);
     stubOpenRouterFetch({ garbage: true });
     const garbage = await retheme(r2, "space");
     expect(garbage.json.ok).toBe(true);

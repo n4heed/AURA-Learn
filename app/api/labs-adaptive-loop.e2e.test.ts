@@ -98,7 +98,7 @@ describe("virtual lab connected to the real adaptive engine (mastery, struggle, 
     const { nextRoute, attemptsRoute, labCompleteRoute, db, QUESTIONS } = await loadRoutes();
 
     // START: weak Resistance, Ohm's Law locked.
-    const startRow = db.getStore().mastery.find((m) => m.studentId === "u-aarav" && m.topicId === "resistance")!;
+    const startRow = (await db.getStore()).mastery.find((m) => m.studentId === "u-aarav" && m.topicId === "resistance")!;
     expect(startRow.score).toBeLessThan(60);
     expect((await nextQuestionFor(nextRoute, "ohms-law")).json.code).toBe("locked");
 
@@ -132,7 +132,7 @@ describe("virtual lab connected to the real adaptive engine (mastery, struggle, 
 
     // Aarav opens the Resistance/Ohm's Law virtual lab and completes it (the same postMessage payload
     // LabFrame.tsx forwards: { score, mistakes }). Real score, computed the same way ohms-law.html does.
-    const beforeLabScore = db.getStore().mastery.find((m) => m.topicId === "resistance")!.score;
+    const beforeLabScore = (await db.getStore()).mastery.find((m) => m.topicId === "resistance")!.score;
     const { json: labResult } = await completeLab(labCompleteRoute, "ohms-law-lab", 88, 1);
     expect(labResult.ok).toBe(true);
     expect(labResult.data.labId).toBe("ohms-law-lab");
@@ -142,9 +142,9 @@ describe("virtual lab connected to the real adaptive engine (mastery, struggle, 
     expect(resistanceCredit.before).toBe(beforeLabScore);
 
     // AURA recorded the lab as an adaptive event, and it fed the SAME mastery engine (no second system).
-    const events = db.getStore().events;
+    const events = (await db.getStore()).events;
     expect(events.some((e) => e.type === "lab" && e.studentId === "u-aarav")).toBe(true);
-    const labEvents = db.getStore().labEvents;
+    const labEvents = (await db.getStore()).labEvents;
     expect(labEvents).toHaveLength(1);
     expect(labEvents[0]).toMatchObject({ labId: "ohms-law-lab", score: 88, mistakes: 1 });
 
@@ -162,13 +162,13 @@ describe("virtual lab connected to the real adaptive engine (mastery, struggle, 
     }
 
     // Mastery increased, struggle decreased.
-    const finalRow = db.getStore().mastery.find((m) => m.topicId === "resistance")!;
+    const finalRow = (await db.getStore()).mastery.find((m) => m.topicId === "resistance")!;
     expect(finalRow.score).toBeGreaterThan(beforeLabScore);
     expect(finalRow.score).toBeGreaterThanOrEqual(60);
     expect(lastGood.struggle.after).toBeLessThan(40);
 
     // The intervention resolved through the EXISTING state machine's own rules (nobody had started it).
-    const iv = db.getStore().interventions.find((x) => x.topicId === "resistance")!;
+    const iv = (await db.getStore()).interventions.find((x) => x.topicId === "resistance")!;
     expect(iv.status).toBe("resolved");
     expect(iv.resolvedBy).toBe("student");
 
@@ -183,7 +183,7 @@ describe("virtual lab connected to the real adaptive engine (mastery, struggle, 
     const { labCompleteRoute, db } = await loadRoutes();
 
     // Force the worst case: zero attempts on either topic the titration lab counts towards, and both locked.
-    db.mutate((s) => {
+    await db.mutate((s) => {
       for (const id of ["indicators", "titration"]) {
         const row = s.mastery.find((m) => m.studentId === "u-aarav" && m.topicId === id);
         if (row) { row.score = 0; row.attempts = 0; row.accuracy = 0; row.lastActivity = null; }
@@ -195,7 +195,7 @@ describe("virtual lab connected to the real adaptive engine (mastery, struggle, 
     expect(json.data.unlocked).toEqual([]);
 
     // A perfect lab score with zero real attempts still cannot move mastery off zero.
-    const indicators = db.getStore().mastery.find((m) => m.topicId === "indicators")!;
+    const indicators = (await db.getStore()).mastery.find((m) => m.topicId === "indicators")!;
     expect(indicators.score).toBe(0);
   });
 
@@ -214,7 +214,7 @@ describe("virtual lab connected to the real adaptive engine (mastery, struggle, 
     const { json: third } = await completeLab(labCompleteRoute, "ohms-law-lab", 90, 1);
     expect(third.ok).toBe(true);
 
-    const store = db.getStore();
+    const store = await db.getStore();
     expect(store.labEvents).toHaveLength(3);
     expect(JSON.parse(JSON.stringify(store))).toBeTruthy(); // the store file is still valid, serialisable JSON
     // getStore() reused the same in-memory object for all three calls (no duplicate/competing sessions).

@@ -10,7 +10,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   if (!user) return fail("Not signed in as a student", 401);
   const { id } = await ctx.params;
   try {
-    return ok({ hint: mutate((s) => getHint(s, user.id, id)) });
+    return ok({ hint: await mutate((s) => getHint(s, user.id, id)) });
   } catch (e) {
     if (e instanceof PracticeError) return fail(e.message, e.status);
     throw e;

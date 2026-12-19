@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function StudentShellLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser("student");
   // New students choose their interests before anything else, so the whole product is personalised from the start.
-  if (!getStudentProfile(user.id)?.onboarded) redirect("/student/onboarding");
+  if (!(await getStudentProfile(user.id))?.onboarded) redirect("/student/onboarding");
   return (
     <AppShell role="student" user={{ name: user.name, subtitle: `Grade ${user.grade} · Student` }}>
       {children}

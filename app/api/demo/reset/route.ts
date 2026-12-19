@@ -13,6 +13,6 @@ export async function POST() {
   const user = await getCurrentUser();
   if (!user) return fail("Not signed in", 401);
   if (!user.demo) return fail("Demo reset is only available for demo accounts", 403);
-  const store = resetStore();
+  const store = await resetStore();
   return ok({ reset: true, users: store.users.length });
 }

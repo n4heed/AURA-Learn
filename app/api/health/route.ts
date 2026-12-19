@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    return ok({ status: "up", db: dbHealth() });
+    return ok({ status: "up", db: await dbHealth() });
   } catch (e) {
     return fail(e instanceof Error ? e.message : "Database unavailable", 503);
   }

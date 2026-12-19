@@ -16,7 +16,7 @@ const SAMPLE_IDS = ["ohms-law-l2-1", "ohms-law-l3-1", "ohms-law-l4-1", "electric
 
 export default async function AiPage() {
   const user = await requireUser("student");
-  const store = getStore();
+  const store = await getStore();
   const topics = new Map(store.topics.map((t) => [t.id, t.name]));
   const samples: StudioSample[] = SAMPLE_IDS.map((id) => store.questions.find((q) => q.id === id))
     .filter((q): q is NonNullable<typeof q> => !!q)

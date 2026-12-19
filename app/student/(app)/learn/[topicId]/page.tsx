@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ topicId: string }> }) {
   const { topicId } = await params;
-  const t = getStore().topics.find((x) => x.id === topicId);
+  const t = (await getStore()).topics.find((x) => x.id === topicId);
   return { title: t?.name ?? "Topic" };
 }
 
@@ -24,7 +24,8 @@ export default async function TopicPage({ params, searchParams }: { params: Prom
   const user = await requireUser("student");
   const { topicId } = await params;
   const { tab } = await searchParams;
-  const state = getStudentState(getStore(), user.id);
+  const store = await getStore();
+  const state = getStudentState(store, user.id);
   const topic = getTopicState(state, topicId);
   if (!topic) notFound();
 
@@ -35,7 +36,7 @@ export default async function TopicPage({ params, searchParams }: { params: Prom
   const pref = state.profile.learningPreference;
   const labs = labsForTopic(topic.id).map((l) => ({ id: l.id, title: l.title, blurb: l.blurb, minutes: l.minutes, best: state.labCompleted[l.id] ?? null }));
   const initialTab: WorkspaceTab = tab === "learn" || tab === "practice" || tab === "lab" || tab === "insights" ? tab : pref === "practice-first" && topic.started ? "practice" : "learn";
-  const engine = getTopicEngine(getStore(), user.id, topic.id)!;
+  const engine = getTopicEngine(store, user.id, topic.id)!;
   const blocks = engine.intervention?.blocksTopicId ? state.topics.find((t) => t.id === engine.intervention!.blocksTopicId) : undefined;
 
   const analogies = state.profile.interests

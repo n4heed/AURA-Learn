@@ -14,7 +14,7 @@ export default async function LabPage({ params }: { params: Promise<{ labId: str
   const { labId } = await params;
   const lab = getLab(labId);
   if (!lab) notFound();
-  const state = getStudentState(getStore(), user.id);
+  const state = getStudentState(await getStore(), user.id);
   // Point "related topic" at the lab's first topic the student can actually open.
   const related = lab.topicIds.map((id) => state.topics.find((t) => t.id === id)!).find((t) => t && !t.locked) ?? null;
 

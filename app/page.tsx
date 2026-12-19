@@ -19,7 +19,7 @@ export default async function LoginPage() {
   const current = await getCurrentUser();
   if (current) redirect(homeFor(current.role));
 
-  const accounts: DemoAccount[] = listDemoAccounts().map((u) => ({
+  const accounts: DemoAccount[] = (await listDemoAccounts()).map((u) => ({
     id: u.id,
     name: u.name,
     role: u.role,

@@ -21,11 +21,11 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { questionId?: string; interest?: string; mode?: string } | null;
   if (!body?.questionId) return fail("questionId is required");
 
-  const store = getStore();
+  const store = await getStore();
   const question = store.questions.find((q) => q.id === body.questionId);
   if (!question) return fail("Unknown question", 404);
 
-  const interest = body.interest ?? getStudentProfile(user.id)?.interests[0];
+  const interest = body.interest ?? (await getStudentProfile(user.id))?.interests[0];
   if (!isInterest(interest)) return fail("Choose an interest to theme this question around.");
   const mode: AiMode | undefined = body.mode === "auto" || body.mode === "template" || body.mode === "off" ? body.mode : undefined;
 

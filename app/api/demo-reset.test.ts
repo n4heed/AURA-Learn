@@ -68,13 +68,13 @@ describe("POST /api/demo/reset", () => {
     const db = await import("@/lib/db");
 
     await POST();
-    const first = db.getStore();
+    const first = await db.getStore();
     // Snapshot primitives, not a live reference — the store object is mutated in place below.
     const firstResistance = { ...first.mastery.find((m) => m.studentId === "u-aarav" && m.topicId === "resistance")! };
     const firstInterventions = first.interventions.length;
 
     // Mutate — simulate a rehearsal run.
-    db.mutate((s) => {
+    await db.mutate((s) => {
       const row = s.mastery.find((m) => m.studentId === "u-aarav" && m.topicId === "resistance")!;
       row.score = 99;
       s.interventions.push({
@@ -83,10 +83,10 @@ describe("POST /api/demo/reset", () => {
         status: "recommended", studentRequestedHelp: false, history: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), resolvedAt: null,
       });
     });
-    expect(db.getStore().mastery.find((m) => m.topicId === "resistance")!.score).toBe(99);
+    expect((await db.getStore()).mastery.find((m) => m.topicId === "resistance")!.score).toBe(99);
 
     await POST();
-    const second = db.getStore();
+    const second = await db.getStore();
     const secondResistance = second.mastery.find((m) => m.studentId === "u-aarav" && m.topicId === "resistance")!;
 
     // Back to the exact same deterministic starting numbers, and the rehearsal intervention is gone.

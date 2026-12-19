@@ -19,8 +19,8 @@ import { sourceFromQuestion, type AiMode, type FallbackReason, type PipelineStep
  */
 
 export interface ThemeCache {
-  get(key: string): ThemeCacheEntry | undefined;
-  put(entry: ThemeCacheEntry): void;
+  get(key: string): ThemeCacheEntry | undefined | Promise<ThemeCacheEntry | undefined>;
+  put(entry: ThemeCacheEntry): void | Promise<void>;
 }
 
 export interface RethemeDeps {
@@ -79,7 +79,7 @@ export async function rethemeQuestion(input: RethemeInput, deps: RethemeDeps): P
   } else {
     /* 1. cache */
     if (mode === "auto") {
-      const hit = deps.cache.get(cacheKey(question.id, interest));
+      const hit = await deps.cache.get(cacheKey(question.id, interest));
       if (hit) {
         const v = validateRetheme(src, { stem: hit.stem, options: hit.options });
         if (v.passed) {
@@ -115,7 +115,7 @@ export async function rethemeQuestion(input: RethemeInput, deps: RethemeDeps): P
           const v = validateRetheme(src, cand);
           if (v.passed) {
             pipeline.push({ step: "ai", outcome: "used", detail: `${deps.llm.model} rewrote it and every check passed` });
-            deps.cache.put({ key: cacheKey(question.id, interest), questionId: question.id, interest, stem: cand.stem.trim(), options: cand.options, model: deps.llm.model, createdAt: new Date(clock()).toISOString(), checks: v.checks });
+            await deps.cache.put({ key: cacheKey(question.id, interest), questionId: question.id, interest, stem: cand.stem.trim(), options: cand.options, model: deps.llm.model, createdAt: new Date(clock()).toISOString(), checks: v.checks });
             return done({ stem: cand.stem.trim(), options: cand.options, source: "ai", themed: cand.stem.trim() !== src.stem, model: deps.llm.model, cached: false, validation: withConstruction(v, src) });
           }
           pipeline.push({ step: "ai", outcome: "rejected", detail: `Rejected: ${v.failed.map((c) => `${c.label.toLowerCase()} (${c.detail})`).join("; ")}`, failedChecks: v.failed.map((c) => c.id) });

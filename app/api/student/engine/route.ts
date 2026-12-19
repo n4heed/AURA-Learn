@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   if (!user) return fail("Not signed in as a student", 401);
   const topicId = new URL(request.url).searchParams.get("topicId");
   if (!topicId) return fail("topicId is required");
-  const engine = getTopicEngine(getStore(), user.id, topicId);
+  const engine = getTopicEngine(await getStore(), user.id, topicId);
   if (!engine) return fail("Unknown topic", 404);
   return ok(engine);
 }

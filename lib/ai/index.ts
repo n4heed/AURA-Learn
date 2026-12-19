@@ -1,6 +1,7 @@
 import { getStore, mutate } from "../db";
 import type { ThemeCache } from "./retheme";
 import { readAiConfig, aiConfigured, selectProvider, type AiConfig, type SelectedProvider } from "./env";
+import { generateExploreTopic, type ExploreOutcome } from "./explore";
 import { createGeminiClient, createGroqClient, createNvidiaClient, createOpenRouterClient, type LlmClient } from "./llm";
 import { CircuitBreaker, RateLimiter } from "./resilience";
 import { rethemeQuestion, type RethemeInput } from "./retheme";
@@ -24,7 +25,7 @@ function shared(cfg: AiConfig) {
 }
 
 const storeCache: ThemeCache = {
-  get: (key) => getStore().themeCache.find((e) => e.key === key),
+  get: async (key) => (await getStore()).themeCache.find((e) => e.key === key),
   put: (entry) =>
     mutate((s) => {
       s.themeCache = [...s.themeCache.filter((e) => e.key !== entry.key), entry].slice(-300);
@@ -76,6 +77,16 @@ export async function tutorWithApp(ctx: TutorContext, mode: TutorMode, studentMe
     return result;
   } catch {
     return generateTutorResponse(ctx, mode, { config: { ...readAiConfig(), mode: "off" } });
+  }
+}
+
+export async function exploreTopicWithApp(topic: string, studentId: string): Promise<ExploreOutcome> {
+  try {
+    const config = readAiConfig();
+    const { breaker, limiter } = shared(config);
+    return await generateExploreTopic(topic, studentId, { config, llm: llmFor(config), breaker, limiter });
+  } catch {
+    return { ok: false, reason: "http_error", message: "AURA couldn't reach the AI service. Try again in a moment." };
   }
 }
 

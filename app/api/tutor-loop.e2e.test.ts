@@ -94,13 +94,13 @@ describe("AI Tutor: authorization and no-spoofing", () => {
 describe("AI Tutor: never touches authoritative state", () => {
   it("14. calling the tutor repeatedly never changes mastery, struggle, or any adaptive record — only reading, never writing those", async () => {
     const { tutorRoute, db } = await loadRoutes();
-    const before = db.getStore().mastery.find((m) => m.topicId === "resistance")!.score;
+    const before = (await db.getStore()).mastery.find((m) => m.topicId === "resistance")!.score;
     for (const mode of ["explain", "hint", "review", "next-step"] as const) {
       await askTutor(tutorRoute, { topicId: "resistance", mode });
     }
-    const after = db.getStore().mastery.find((m) => m.topicId === "resistance")!.score;
+    const after = (await db.getStore()).mastery.find((m) => m.topicId === "resistance")!.score;
     expect(after).toBe(before);
-    expect(db.getStore().interventions).toHaveLength(0); // tutor calls alone never open a case
+    expect((await db.getStore()).interventions).toHaveLength(0); // tutor calls alone never open a case
   });
 });
 
@@ -161,7 +161,7 @@ describe("AI Tutor: full end-to-end adaptive loop (PRD section 17 demo scenario)
     expect(JSON.stringify(afterCorrect.json)).not.toMatch(new RegExp(`"answer"`));
 
     // Mastery moved through the SAME adaptive engine attempts always use — the tutor is a read-only observer.
-    const row = db.getStore().mastery.find((m) => m.topicId === "resistance")!;
+    const row = (await db.getStore()).mastery.find((m) => m.topicId === "resistance")!;
     expect(row.attempts).toBeGreaterThanOrEqual(3);
   });
 });

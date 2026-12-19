@@ -85,7 +85,7 @@ async function submitFor(
 describe("adaptive loop through the real API routes (not just lib functions)", () => {
   it("student starts with weak Resistance mastery and Ohm's Law locked", async () => {
     const { nextRoute, db } = await loadRoutes();
-    const store = db.getStore();
+    const store = await db.getStore();
     const resistance = store.mastery.find((m) => m.studentId === "u-aarav" && m.topicId === "resistance")!;
     expect(resistance.score).toBeLessThan(60);
 
@@ -96,7 +96,7 @@ describe("adaptive loop through the real API routes (not just lib functions)", (
 
   it("POOR PERFORMANCE via HTTP: attempts/accuracy tracked, mastery stays low, struggle rises, intervention appears, Ohm's Law stays locked", async () => {
     const { nextRoute, attemptsRoute, hintRoute, db, QUESTIONS } = await loadRoutes();
-    const beforeRow = db.getStore().mastery.find((m) => m.studentId === "u-aarav" && m.topicId === "resistance")!;
+    const beforeRow = (await db.getStore()).mastery.find((m) => m.studentId === "u-aarav" && m.topicId === "resistance")!;
     const before = beforeRow.attempts;
     const accuracyBefore = beforeRow.accuracy;
 
@@ -123,7 +123,7 @@ describe("adaptive loop through the real API routes (not just lib functions)", (
     }
 
     // 1 & 5. Attempts and accuracy tracking
-    const row = db.getStore().mastery.find((m) => m.studentId === "u-aarav" && m.topicId === "resistance")!;
+    const row = (await db.getStore()).mastery.find((m) => m.studentId === "u-aarav" && m.topicId === "resistance")!;
     expect(row.attempts).toBe(before + 6);
     expect(row.accuracy).toBeLessThanOrEqual(accuracyBefore);
 
@@ -140,7 +140,7 @@ describe("adaptive loop through the real API routes (not just lib functions)", (
     expect(results.some((r) => r.intervention?.change === "created")).toBe(true);
     expect(results.at(-1).intervention).not.toBeNull();
     expect(results.at(-1).intervention.status).not.toBe("resolved");
-    expect(db.getStore().interventions.some((iv) => iv.studentId === "u-aarav" && iv.topicId === "resistance" && iv.status !== "resolved")).toBe(true);
+    expect((await db.getStore()).interventions.some((iv) => iv.studentId === "u-aarav" && iv.topicId === "resistance" && iv.status !== "resolved")).toBe(true);
 
     // 3. Topic locking: Ohm's Law is still locked, through the real "next question" route
     const locked = await nextQuestionFor(nextRoute, "ohms-law");
@@ -160,8 +160,8 @@ describe("adaptive loop through the real API routes (not just lib functions)", (
       const q = findQuestion(QUESTIONS, nq.data.question.id);
       await submitFor(attemptsRoute, q.id, wrongAnswerFor(q));
     }
-    expect(db.getStore().interventions.some((iv) => iv.topicId === "resistance" && iv.status !== "resolved")).toBe(true);
-    const lowScore = db.getStore().mastery.find((m) => m.topicId === "resistance")!.score;
+    expect((await db.getStore()).interventions.some((iv) => iv.topicId === "resistance" && iv.status !== "resolved")).toBe(true);
+    const lowScore = (await db.getStore()).mastery.find((m) => m.topicId === "resistance")!.score;
 
     // Now perform well until it unlocks Ohm's Law (or we give up after a generous number of tries).
     const seenGood: string[] = [];
@@ -178,7 +178,7 @@ describe("adaptive loop through the real API routes (not just lib functions)", (
     }
 
     // 1 & 6. Mastery calculation: recovers well above the low point
-    const finalRow = db.getStore().mastery.find((m) => m.topicId === "resistance")!;
+    const finalRow = (await db.getStore()).mastery.find((m) => m.topicId === "resistance")!;
     expect(finalRow.score).toBeGreaterThan(lowScore + 15);
     expect(finalRow.score).toBeGreaterThanOrEqual(60);
 
@@ -186,7 +186,7 @@ describe("adaptive loop through the real API routes (not just lib functions)", (
     expect(lastResult.struggle.after).toBeLessThan(40);
 
     // 10. Intervention threshold logic: the case the poor run opened is resolved, not left dangling
-    const iv = db.getStore().interventions.find((x) => x.topicId === "resistance")!;
+    const iv = (await db.getStore()).interventions.find((x) => x.topicId === "resistance")!;
     expect(iv.status).toBe("resolved");
     expect(iv.resolvedBy).toBe("student");
 

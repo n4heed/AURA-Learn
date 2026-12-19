@@ -11,7 +11,7 @@ import type { Attempt, Interest, Level, Mastery, Prerequisite, Store, StudentPro
  */
 
 export const SEED_VERSION = 5;
-const CLASS_ID = "class-9a";
+export const CLASS_ID = "class-9a";
 const DAY = 86_400_000;
 
 const users: User[] = [
@@ -144,6 +144,7 @@ export function buildSeed(now: Date = new Date()): Store {
     events: [],
     serves: [],
     themeCache: [],
+    notes: [],
   };
 
   const rows: Mastery[] = topics.map((t) => ({

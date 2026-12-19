@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ProgressPage() {
   const user = await requireUser("student");
-  const state = getStudentState(getStore(), user.id);
+  const state = getStudentState(await getStore(), user.id);
   const { overall } = state;
 
   return (

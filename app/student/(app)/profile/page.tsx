@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ProfilePage() {
   const user = await requireUser("student");
-  const store = getStore();
+  const store = await getStore();
   const state = getStudentState(store, user.id);
   const { strengths, attention } = profileInsights(store, user.id, state);
   const { profile, overall } = state;

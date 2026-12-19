@@ -28,7 +28,10 @@ export class LlmError extends Error {
 
 export interface LlmClient {
   readonly model: string;
-  complete(messages: ChatMessage[], opts?: { timeoutMs?: number }): Promise<{ text: string }>;
+  /** maxTokens defaults to 400 — enough for a re-theme or a coaching reply, but callers generating
+   *  larger structured content (e.g. a lesson plus several questions) must raise it explicitly, or
+   *  the provider truncates mid-JSON and the response fails to parse or validate. */
+  complete(messages: ChatMessage[], opts?: { timeoutMs?: number; maxTokens?: number }): Promise<{ text: string }>;
 }
 
 /** Remove anything that looks like a secret from text that might be logged or returned. */
@@ -66,7 +69,7 @@ function createOpenAiCompatClient(opts: OpenAiCompatOpts, fetchImpl: typeof fetc
           method: "POST",
           signal: controller.signal,
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}`, ...extraHeaders },
-          body: JSON.stringify({ model, messages, temperature: 0.7, max_tokens: 400, response_format: { type: "json_object" } }),
+          body: JSON.stringify({ model, messages, temperature: 0.7, max_tokens: callOpts.maxTokens ?? 400, response_format: { type: "json_object" } }),
         });
         if (!res.ok) {
           const body = await res.text().catch(() => "");
@@ -127,7 +130,7 @@ export function createGeminiClient(creds: ProviderCredentials, timeoutMs: number
           body: JSON.stringify({
             ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
             contents: [{ role: "user", parts: [{ text: user }] }],
-            generationConfig: { responseMimeType: "application/json", maxOutputTokens: 400, temperature: 0.7 },
+            generationConfig: { responseMimeType: "application/json", maxOutputTokens: callOpts.maxTokens ?? 400, temperature: 0.7 },
           }),
         });
         if (!res.ok) {

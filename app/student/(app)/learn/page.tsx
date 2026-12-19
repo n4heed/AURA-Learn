@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export default async function LearnPage() {
   const user = await requireUser("student");
-  const state = getStudentState(getStore(), user.id);
+  const state = getStudentState(await getStore(), user.id);
 
   return (
     <div className="page py-8 lg:py-10">

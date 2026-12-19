@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default async function QueuePage() {
   await requireUser("facilitator");
-  const queue = interventionQueue(getStore());
+  const queue = interventionQueue(await getStore());
   const immediate = queue.filter((i) => i.severity === "immediate").length;
 
   return (

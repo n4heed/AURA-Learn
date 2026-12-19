@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { userId?: string } | null;
   if (!body?.userId) return fail("userId is required");
 
-  const user = getUserById(body.userId);
+  const user = await getUserById(body.userId);
   if (!user || !user.demo) return fail("Unknown demo account", 404);
 
   const token = await signSession({ uid: user.id, role: user.role });

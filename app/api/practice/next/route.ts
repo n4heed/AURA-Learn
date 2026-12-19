@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   if (!topicId) return fail("topicId is required");
   const exclude = (url.searchParams.get("exclude") ?? "").split(",").filter(Boolean);
   try {
-    return ok(mutate((s) => nextQuestion(s, user.id, topicId, exclude)));
+    return ok(await mutate((s) => nextQuestion(s, user.id, topicId, exclude)));
   } catch (e) {
     if (e instanceof PracticeError) return Response.json({ ok: false, error: e.message, code: e.code, ...e.extra }, { status: e.status });
     throw e;

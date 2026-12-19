@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export default async function StudentsPage() {
   await requireUser("facilitator");
-  const students = studentsOverview(getStore());
+  const students = studentsOverview(await getStore());
 
   return (
     <div className="page py-8 lg:py-10">

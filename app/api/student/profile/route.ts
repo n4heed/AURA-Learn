@@ -12,7 +12,7 @@ const PREFS: LearningPreference[] = ["visual", "practice-first", "explanation-fi
 export async function GET() {
   const user = await getStudentUser();
   if (!user) return fail("Not signed in as a student", 401);
-  return ok({ user, profile: getStudentProfile(user.id) });
+  return ok({ user, profile: await getStudentProfile(user.id) });
 }
 
 export async function PATCH(request: Request) {
@@ -44,7 +44,7 @@ export async function PATCH(request: Request) {
   }
   if (body.onboarded !== undefined) patch.onboarded = !!body.onboarded;
 
-  const result = mutate((s) => {
+  const result = await mutate((s) => {
     const u = s.users.find((x) => x.id === user.id)!;
     const p = s.studentProfiles.find((x) => x.studentId === user.id)!;
     const interests = patch.interests ?? p.interests;

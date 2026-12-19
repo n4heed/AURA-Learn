@@ -7,6 +7,6 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return fail("Not signed in", 401);
-  const profile = user.role === "student" ? getStudentProfile(user.id) ?? null : null;
+  const profile = user.role === "student" ? (await getStudentProfile(user.id)) ?? null : null;
   return ok({ user, profile });
 }

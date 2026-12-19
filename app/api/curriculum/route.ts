@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const user = await getStudentUser();
   if (!user) return fail("Not signed in as a student", 401);
-  const state = getStudentState(getStore(), user.id);
-  return ok({ courses: state.courses, edges: getStore().prerequisites });
+  const store = await getStore();
+  const state = getStudentState(store, user.id);
+  return ok({ courses: state.courses, edges: store.prerequisites });
 }

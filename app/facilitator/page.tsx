@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function FacilitatorHome() {
   const user = await requireUser("facilitator");
   const surname = user.name.split(" ").at(-1) ?? user.name;
-  const store = getStore();
+  const store = await getStore();
   const overview = facilitatorOverview(store);
   const queue = interventionQueue(store).slice(0, 3);
 

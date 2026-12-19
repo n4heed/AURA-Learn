@@ -27,6 +27,7 @@ export const NAV: Record<Role, NavItem[]> = {
     { href: "/facilitator/students", label: "Students", icon: Users },
     { href: "/facilitator/queue", label: "Intervention Queue", icon: ShieldAlert },
     { href: "/facilitator/curriculum", label: "Curriculum", icon: Map },
+    { href: "/facilitator/notes", label: "Notes", icon: NotebookPen },
     { href: "/facilitator/analytics", label: "Analytics", icon: BarChart3 },
     { href: "/facilitator/settings", label: "Settings", icon: Settings },
   ],

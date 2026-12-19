@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { AttentionList } from "@/components/student/AttentionList";
 import { ContinueCard } from "@/components/student/ContinueCard";
+import { ExploreTopicCard } from "@/components/student/ExploreTopicCard";
 import { InterestStrip } from "@/components/student/InterestStrip";
 import { InterventionBanner } from "@/components/student/InterventionBanner";
 import { LearningPulse } from "@/components/student/LearningPulse";
@@ -18,7 +19,7 @@ export const dynamic = "force-dynamic";
 
 export default async function StudentHome() {
   const user = await requireUser("student");
-  const state = getStudentState(getStore(), user.id);
+  const state = getStudentState(await getStore(), user.id);
   const recs = recommend(state);
   const current = state.currentTopicId ? getTopicState(state, state.currentTopicId) : undefined;
   const course = current ? state.courses.find((c) => c.subjectId === current.subjectId) : undefined;
@@ -41,6 +42,8 @@ export default async function StudentHome() {
           blocksName={state.topics.find((t) => t.id === topInterventions[0].blocksTopicId)?.name}
         />
       )}
+
+      <div className="mb-6"><ExploreTopicCard /></div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">

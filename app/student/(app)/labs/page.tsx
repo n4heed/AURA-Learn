@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function LabsPage() {
   const user = await requireUser("student");
-  const state = getStudentState(getStore(), user.id);
+  const state = getStudentState(await getStore(), user.id);
   const recommended = new Set(recommend(state, 6).filter((r) => r.kind === "lab").map((r) => r.href.split("/").pop()));
   const pref = state.profile.learningPreference;
 

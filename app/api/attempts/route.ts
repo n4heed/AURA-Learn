@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   if (!body.skipped && typeof body.answer !== "string") return fail("answer is required");
 
   try {
-    const result = mutate((s) =>
+    const result = await mutate((s) =>
       submitAttempt(s, user.id, {
         questionId: body.questionId!, answer: body.answer ?? "", timeTakenSec: Number(body.timeTakenSec) || 0,
         hintsUsed: Number(body.hintsUsed) || 0, skipped: !!body.skipped,

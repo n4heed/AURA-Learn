@@ -17,7 +17,7 @@ const LEGEND: TopicStatus[] = ["mastered", "learning", "attention", "locked"];
 export default async function PathPage({ searchParams }: { searchParams: Promise<{ course?: string; gap?: string }> }) {
   const user = await requireUser("student");
   const { course: courseParam, gap } = await searchParams;
-  const state = getStudentState(getStore(), user.id);
+  const state = getStudentState(await getStore(), user.id);
 
   const currentCourseId = state.topics.find((t) => t.id === state.currentTopicId)?.subjectId;
   const gapCourseId = gap ? state.topics.find((t) => t.id === gap)?.subjectId : undefined;

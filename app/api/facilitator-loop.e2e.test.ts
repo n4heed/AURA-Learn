@@ -71,7 +71,7 @@ async function makeAaravStruggle(routes: Awaited<ReturnType<typeof loadRoutes>>)
       body: JSON.stringify({ questionId: q.id, answer: wrongAnswerFor(q), timeTakenSec: 65, hintsUsed: 0 }),
     }));
   }
-  const iv = db.getStore().interventions.find((i) => i.studentId === "u-aarav" && i.topicId === "resistance" && i.status !== "resolved");
+  const iv = (await db.getStore()).interventions.find((i) => i.studentId === "u-aarav" && i.topicId === "resistance" && i.status !== "resolved");
   expect(iv).toBeDefined();
   return iv!.id;
 }
@@ -105,7 +105,7 @@ describe("facilitator dashboard: WHO / WHY / WHAT NEXT, and a real facilitator a
   it("TEST 2 — student detail exposes only real, existing data (no fabricated metrics)", async () => {
     const routes = await loadRoutes();
     await makeAaravStruggle(routes);
-    const store = routes.db.getStore();
+    const store = await routes.db.getStore();
 
     const detail = routes.facilitatorLib.studentDetail(store, "u-aarav");
     const resistanceRow = store.mastery.find((m) => m.studentId === "u-aarav" && m.topicId === "resistance")!;
@@ -137,7 +137,7 @@ describe("facilitator dashboard: WHO / WHY / WHAT NEXT, and a real facilitator a
     expect(resolved.json.ok).toBe(true);
     expect(resolved.json.data.intervention.status).toBe("resolved");
 
-    const stored = routes.db.getStore().interventions.find((i) => i.id === ivId)!;
+    const stored = (await routes.db.getStore()).interventions.find((i) => i.id === ivId)!;
     expect(stored.status).toBe("resolved");
     expect(stored.resolvedBy).toBe("facilitator");
     expect(stored.resolvedAt).not.toBeNull();
@@ -167,7 +167,7 @@ describe("facilitator dashboard: WHO / WHY / WHAT NEXT, and a real facilitator a
     const ivId = await makeAaravStruggle(routes);
 
     // A synthetic case for a different student, to prove cross-student isolation.
-    routes.db.mutate((s) => {
+    await routes.db.mutate((s) => {
       s.interventions.push({
         id: "int-test-meera", studentId: "u-meera", topicId: "voltage", riskScore: 70, peakScore: 70, severity: "intervention",
         reason: "test case", mainIssue: "test", recommendedAction: "test", actions: [], signals: [],
@@ -184,7 +184,7 @@ describe("facilitator dashboard: WHO / WHY / WHAT NEXT, and a real facilitator a
     session.user = AARAV;
     const studentPatch = await patchIntervention(routes, ivId, "resolve");
     expect(studentPatch.status).toBe(401);
-    expect(routes.db.getStore().interventions.find((i) => i.id === ivId)!.status).not.toBe("resolved");
+    expect((await routes.db.getStore()).interventions.find((i) => i.id === ivId)!.status).not.toBe("resolved");
 
     // A student's own GET never includes another student's case.
     const mine = await (await routes.interventionsRoute.GET()).json();
