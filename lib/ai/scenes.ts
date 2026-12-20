@@ -83,7 +83,12 @@ export function hasScene(q: Pick<Question, "type" | "objective">): boolean {
 
 /** The deterministic themed stem, or null if there is none. Never changes numbers or the question asked. */
 export function sceneFor(q: Pick<Question, "type" | "objective" | "variables" | "stem">, interest: Interest): string | null {
-  if (q.type === "mcq") return `${CONTEXTS[interest].mcq} ${q.stem}`.replace(/\s+/g, " ").trim();
+  if (q.type === "mcq") {
+    // The opening ends in a comma, so the question continues the sentence: "…briefing, what is…".
+    // Leave acronyms like "SI" or "pH" alone — only lower-case an ordinary capitalised word.
+    const stem = /^[A-Z][a-z]/.test(q.stem) ? q.stem[0].toLowerCase() + q.stem.slice(1) : q.stem;
+    return `${CONTEXTS[interest].mcq} ${stem}`.replace(/\s+/g, " ").trim();
+  }
   if (!hasScene(q) || !q.variables) return null;
   return SCENES[q.objective](q.variables, CONTEXTS[interest]).replace(/\s+/g, " ").trim();
 }

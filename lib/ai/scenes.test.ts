@@ -49,7 +49,7 @@ describe("deterministic themes", () => {
   it("give concept (MCQ) questions a contextual opening, but never touch the question itself", () => {
     const m = QUESTIONS.find((x) => x.type === "mcq")!;
     const themed = sceneFor(m, "space");
-    expect(themed).toMatch(/^During a space-mission briefing,/);
-    expect(themed).toContain(m.stem);
+    expect(themed).toMatch(/^During a space-mission briefing, [a-z]/); // continues the sentence in lower case
+    expect(themed).toContain(m.stem.slice(1)); // the question itself is otherwise untouched
   });
 });

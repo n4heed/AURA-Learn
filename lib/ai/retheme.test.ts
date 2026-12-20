@@ -146,7 +146,7 @@ describe("AI unavailable: the app still works", () => {
   it("falls back to the built-in contextual theme for an MCQ when there is no AI", async () => {
     const r = await run({ llm: null, config: cfg({ apiKey: undefined }) }, { question: MCQ as typeof OHM });
     expect(r).toMatchObject({ source: "template", themed: true, fallbackReason: "not_configured" });
-    expect(r.stem).toContain(MCQ.stem);
+    expect(r.stem).toContain(MCQ.stem.slice(1));
     expect(r.options).toEqual(MCQ.options);
   });
 
