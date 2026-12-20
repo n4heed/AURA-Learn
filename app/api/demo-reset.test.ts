@@ -57,6 +57,30 @@ describe("POST /api/demo/reset erases progress", () => {
     expect(s.studentProfiles.find((p) => p.studentId === "u-aarav")?.onboarded).toBe(false);
   });
 
+  it("leaves real (signed-up) accounts and their progress untouched", async () => {
+    session.user = AARAV;
+    const db = await import("@/lib/db");
+    const repo = await import("@/lib/repo");
+    await repo.ensureAuthenticatedAccount({ id: "real-1", name: "Real Learner", email: "real@example.com", role: "student" });
+    await db.mutate((s) => {
+      const row = s.mastery.find((m) => m.studentId === "real-1")!;
+      row.score = 72;
+      row.attempts = 9;
+      s.attempts.push({ id: "att-real", studentId: "real-1", questionId: "q", topicId: row.topicId, level: 1, answer: "x", correct: true, skipped: false, timeTakenSec: 10, hintsUsed: 0, createdAt: new Date().toISOString() });
+    });
+
+    const { POST } = await loadRoute();
+    expect((await POST()).status).toBe(200);
+
+    const s = await db.getStore();
+    expect(s.users.some((u) => u.id === "real-1")).toBe(true);
+    expect(s.studentProfiles.some((p) => p.studentId === "real-1")).toBe(true);
+    expect(s.mastery.find((m) => m.studentId === "real-1" && m.score === 72)).toBeDefined();
+    expect(s.attempts.map((a) => a.id)).toEqual(["att-real"]);
+    // ...while the demo student is still wiped.
+    expect(s.mastery.filter((m) => m.studentId === "u-aarav").every((m) => m.score === 0)).toBe(true);
+  });
+
   it("keeps the facilitator's uploaded notes and their files", async () => {
     const uploads = fs.mkdtempSync(path.join(os.tmpdir(), "aura-reset-uploads-"));
     process.env.AURA_UPLOADS_DIR = uploads;

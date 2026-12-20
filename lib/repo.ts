@@ -1,4 +1,5 @@
 import { getStore, mutate } from "./db";
+import { CLASS_ID } from "./seed";
 import type { Mastery, Role, StudentProfile, Store, User } from "./types";
 
 /** Thin read helpers over the store. Feature code should prefer these over touching the store directly. */
@@ -58,7 +59,8 @@ export function ensureAccountInStore(store: Store, account: AuthenticatedAccount
         confidence: 70,
         engagement: 70,
         interests: [],
-        classId: "self-guided",
+        // AURA has one class; joining it is what lets a new student see the facilitator's notes.
+        classId: CLASS_ID,
       };
       store.studentProfiles.push(profile);
     }

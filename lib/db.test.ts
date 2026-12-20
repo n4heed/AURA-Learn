@@ -50,6 +50,24 @@ describe("store migration: a pre-Notes store on disk", () => {
     expect(store.users.length).toBe(seeded.users.length);
   });
 
+  it("moves accounts parked in the old 'self-guided' group into the class, so they see its notes", async () => {
+    const seeded = buildSeed(new Date("2026-09-15T00:00:00.000Z"));
+    seeded.studentProfiles.push({ studentId: "real-1", onboarded: true, learningPace: 70, confidence: 70, engagement: 70, interests: [], classId: "self-guided" });
+    fs.writeFileSync(dbPath, JSON.stringify(seeded), "utf8");
+
+    const db = await import("./db");
+    const { CLASS_ID } = await import("./seed");
+    const store = await db.getStore();
+    expect(store.studentProfiles.find((p) => p.studentId === "real-1")?.classId).toBe(CLASS_ID);
+  });
+
+  it("puts a newly signed-up student in the class", async () => {
+    const repo = await import("./repo");
+    const { CLASS_ID } = await import("./seed");
+    await repo.ensureAuthenticatedAccount({ id: "real-2", name: "New", email: "new@example.com", role: "student" });
+    expect((await repo.getStudentProfile("real-2"))?.classId).toBe(CLASS_ID);
+  });
+
   it("a fresh store (no file yet) is seeded with an empty notes collection", async () => {
     const db = await import("./db");
     const store = await db.getStore();

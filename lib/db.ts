@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Redis } from "@upstash/redis";
-import { buildBlankSeed, buildSeed, SEED_VERSION } from "./seed";
+import { buildBlankSeed, buildSeed, CLASS_ID, SEED_VERSION } from "./seed";
 import type { Store } from "./types";
 
 /**
@@ -37,6 +37,9 @@ function getRedis(): Redis | null {
  */
 function normalize(store: Store): Store {
   if (!Array.isArray(store.notes)) store.notes = [];
+  // Accounts created before real students joined the class were parked in "self-guided", where
+  // they could not see the facilitator's notes.
+  for (const p of store.studentProfiles) if (p.classId === "self-guided") p.classId = CLASS_ID;
   return store;
 }
 
@@ -104,13 +107,24 @@ export async function mutate<T>(updater: (draft: Store) => T): Promise<T> {
 }
 
 /**
- * Erase every student's progress. Notes the facilitator uploaded are teaching material, not
- * progress, so they survive the reset.
+ * Erase the demo class's progress (Aarav, Ms. Rao and the seeded classmates). Real accounts that
+ * signed up through Supabase keep everything they have done, and notes the facilitator uploaded
+ * are teaching material, not progress, so they survive too.
  */
 export async function resetStore(): Promise<Store> {
-  const notes = (await getStore()).notes;
+  const current = await getStore();
   const fresh = buildBlankSeed(new Date());
-  fresh.notes = notes;
+  const demoIds = new Set(fresh.users.map((u) => u.id));
+  const real = (id: string) => !demoIds.has(id);
+  fresh.users.push(...current.users.filter((u) => real(u.id)));
+  fresh.studentProfiles.push(...current.studentProfiles.filter((p) => real(p.studentId)));
+  fresh.mastery.push(...current.mastery.filter((m) => real(m.studentId)));
+  fresh.attempts = current.attempts.filter((a) => real(a.studentId));
+  fresh.interventions = current.interventions.filter((i) => real(i.studentId));
+  fresh.labEvents = current.labEvents.filter((l) => real(l.studentId));
+  fresh.events = current.events.filter((e) => real(e.studentId));
+  fresh.serves = current.serves.filter((s) => real(s.studentId));
+  fresh.notes = current.notes;
   if (!getRedis()) globalForDb.__auraStore = fresh;
   await persist(fresh);
   return fresh;
