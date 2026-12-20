@@ -92,8 +92,15 @@ function identityOf(user: SupabaseUser): SupabaseIdentity {
   return { id: user.id, email, name, requestedRole };
 }
 
+/**
+ * The raw /signup endpoint answers in one of two shapes: a session (with the user nested) when
+ * email confirmation is off, or the bare user when confirmation is required. supabase-js wraps
+ * both as { user, session }, so accept that too.
+ */
+type SignUpPayload = Partial<SupabaseSession> & Partial<SupabaseUser> & Partial<AuthResponse>;
+
 export async function signUpWithSupabase(input: { name: string; email: string; password: string; role: Role }) {
-  const response = await request<AuthResponse>("/signup", {
+  const raw = await request<SignUpPayload>("/signup", {
     method: "POST",
     body: JSON.stringify({
       email: input.email,
@@ -101,7 +108,10 @@ export async function signUpWithSupabase(input: { name: string; email: string; p
       data: { full_name: input.name, role: input.role },
     }),
   });
-  return { identity: { ...identityOf(response.user), name: input.name, requestedRole: input.role }, session: response.session };
+  const session: SupabaseSession | null = raw.access_token && raw.user ? (raw as SupabaseSession) : raw.session ?? null;
+  const user = raw.user ?? (raw.id ? (raw as SupabaseUser) : undefined);
+  if (!user) throw new SupabaseAuthError("The authentication service returned an incomplete account.", 502);
+  return { identity: { ...identityOf(user), name: input.name, requestedRole: input.role }, session };
 }
 
 export async function signInWithSupabase(input: { email: string; password: string }) {
