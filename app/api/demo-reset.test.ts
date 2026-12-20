@@ -36,8 +36,28 @@ async function loadRoute() {
   return import("@/app/api/demo/reset/route");
 }
 
-describe("POST /api/demo/reset and uploaded notes", () => {
-  it("removes uploaded note files along with the notes themselves", async () => {
+describe("POST /api/demo/reset erases progress", () => {
+  it("leaves the demo student with no attempts, zero mastery and nothing open", async () => {
+    session.user = AARAV;
+    const db = await import("@/lib/db");
+    // The first-visit demo story starts Aarav with real practice history.
+    expect((await db.getStore()).attempts.length).toBeGreaterThan(0);
+
+    const { POST } = await loadRoute();
+    expect((await POST()).status).toBe(200);
+
+    const s = await db.getStore();
+    expect(s.attempts).toHaveLength(0);
+    expect(s.interventions).toHaveLength(0);
+    expect(s.labEvents).toHaveLength(0);
+    expect(s.events).toHaveLength(0);
+    const aarav = s.mastery.filter((m) => m.studentId === "u-aarav");
+    expect(aarav.length).toBeGreaterThan(0);
+    expect(aarav.every((m) => m.score === 0 && m.attempts === 0 && m.level === 1)).toBe(true);
+    expect(s.studentProfiles.find((p) => p.studentId === "u-aarav")?.onboarded).toBe(false);
+  });
+
+  it("keeps the facilitator's uploaded notes and their files", async () => {
     const uploads = fs.mkdtempSync(path.join(os.tmpdir(), "aura-reset-uploads-"));
     process.env.AURA_UPLOADS_DIR = uploads;
     try {
@@ -46,13 +66,11 @@ describe("POST /api/demo/reset and uploaded notes", () => {
       const notes = await import("@/lib/notes");
       const saved = await notes.saveNoteFile(Buffer.from("hello"), "txt");
       await db.mutate((s) => notes.createNote(s, { title: "t", fileName: "t.txt", storageKey: saved.storageKey, fileKind: "txt", mimeType: "text/plain", size: 5, uploadedBy: "u-rao" }, new Date()));
-      const file = notes.notePath({ storageKey: saved.storageKey, fileKind: "txt" });
-      expect(fs.existsSync(file)).toBe(true);
 
       const { POST } = await loadRoute();
       expect((await POST()).status).toBe(200);
-      expect((await db.getStore()).notes).toHaveLength(0);
-      expect(fs.existsSync(file)).toBe(false);
+      expect((await db.getStore()).notes).toHaveLength(1);
+      expect(fs.existsSync(notes.notePath({ storageKey: saved.storageKey, fileKind: "txt" }))).toBe(true);
     } finally {
       delete process.env.AURA_UPLOADS_DIR;
       fs.rmSync(uploads, { recursive: true, force: true });

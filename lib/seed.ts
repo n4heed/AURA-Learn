@@ -155,3 +155,21 @@ export function buildSeed(now: Date = new Date()): Store {
   recomputeStudentMastery(store, "u-aarav", now);
   return store;
 }
+
+/**
+ * The same class and curriculum with every student's progress erased — what "Reset demo data"
+ * restores. buildSeed() itself keeps Aarav's practice history so a first visit shows a story
+ * in progress; a reset is a request to start over from nothing.
+ */
+export function buildBlankSeed(now: Date = new Date()): Store {
+  const store = buildSeed(now);
+  store.attempts = [];
+  store.interventions = [];
+  store.labEvents = [];
+  store.events = [];
+  store.serves = [];
+  for (const m of store.mastery) {
+    Object.assign(m, { score: 0, attempts: 0, accuracy: 0, lastActivity: null, level: 1, levelChangedAt: now.toISOString() });
+  }
+  return store;
+}

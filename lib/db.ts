@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Redis } from "@upstash/redis";
-import { buildSeed, SEED_VERSION } from "./seed";
+import { buildBlankSeed, buildSeed, SEED_VERSION } from "./seed";
 import type { Store } from "./types";
 
 /**
@@ -103,9 +103,14 @@ export async function mutate<T>(updater: (draft: Store) => T): Promise<T> {
   return result;
 }
 
-/** Restore the deterministic demo story. */
+/**
+ * Erase every student's progress. Notes the facilitator uploaded are teaching material, not
+ * progress, so they survive the reset.
+ */
 export async function resetStore(): Promise<Store> {
-  const fresh = buildSeed(new Date());
+  const notes = (await getStore()).notes;
+  const fresh = buildBlankSeed(new Date());
+  fresh.notes = notes;
   if (!getRedis()) globalForDb.__auraStore = fresh;
   await persist(fresh);
   return fresh;
